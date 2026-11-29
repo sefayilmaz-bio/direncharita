@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DirençHarita — Antibiyotik Direnç Mutasyon Peyzajı &amp; Çapraz Duyarlılık Simülatörü</title>
+  <meta name="description" content="5-lokus (32 genotip, 120 evrimsel yol) antibiyotik direnç uyum peyzajı, 80-kare işaret epistazisi, SSWM Markov olasılıkları ve 2-ilaç çapraz duyarlılık RK4 ODE simülatörü.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Compact Deep Charcoal-Olive Tactical Top Rail -->
+  <header class="top-rail">
+    <div class="top-rail-inner">
+      <div class="brand-block">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" stroke="#B45309" stroke-width="1.6" fill="rgba(45,90,39,0.22)"/>
+            <polyline points="6,18 11,13 16,15 22,7" stroke="#A3E635" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6" cy="18" r="2.1" fill="#F6F3EC"/>
+            <circle cx="11" cy="13" r="2.1" fill="#F6F3EC"/>
+            <circle cx="16" cy="15" r="2.1" fill="#FDBA74"/>
+            <circle cx="22" cy="7" r="2.5" fill="#C2410C" stroke="#F6F3EC" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>DirençHarita</h1>
+            <span class="version-pill">Q₅ · SSWM · RK4</span>
+          </div>
+          <p class="brand-subtitle" data-i18n="brandSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="rail-actions">
+        <button id="btnExportJson" class="rail-btn rail-btn-secondary" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 2v8m0 0l-3-3m3 3l3-3M2.5 11.5v1.5a1 1 0 001 1h9a1 1 0 001-1v-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span data-i18n="exportJsonBtn"></span>
+        </button>
+        <button id="btnLangToggle" class="rail-btn rail-btn-lang" type="button" aria-label="Language switch">
+          <span id="langBadge">EN</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle Disclaimer Strip inside Top Rail -->
+    <div class="rail-notice">
+      <div class="rail-notice-inner">
+        <span class="notice-dot" aria-hidden="true"></span>
+        <span data-i18n="disclaimerShort"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3 Switchable Lab Panel Tabs -->
+  <nav class="panel-tabs-bar" aria-label="Laboratuvar Panelleri">
+    <div class="panel-tabs-inner" role="tablist">
+      <button class="lab-tab active" role="tab" aria-selected="true" data-panel="hypercube" id="tabHypercube" type="button">
+        <span class="tab-index">01</span>
+        <span class="tab-copy">
+          <strong data-i18n="tab1Title"></strong>
+          <small data-i18n="tab1Sub"></small>
+        </span>
+      </button>
+      <button class="lab-tab" role="tab" aria-selected="false" data-panel="epistasis" id="tabEpistasis" type="button">
+        <span class="tab-index">02</span>
+        <span class="tab-copy">
+          <strong data-i18n="tab2Title"></strong>
+          <small data-i18n="tab2Sub"></small>
+        </span>
+      </button>
+      <button class="lab-tab" role="tab" aria-selected="false" data-panel="cycling" id="tabCycling" type="button">
+        <span class="tab-index">03</span>
+        <span class="tab-copy">
+          <strong data-i18n="tab3Title"></strong>
+          <small data-i18n="tab3Sub"></small>
+        </span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 2-Column Interactive Cartographic Workbench -->
+  <main class="workbench">
+    <!-- LEFT SIDEBAR COLUMN (Contextual to Active Panel) -->
+    <aside class="sidebar">
+      <!-- Landscape Controls & Genotype Editor (visible on Panels 1 & 2) -->
+      <div id="sidebarLandscape">
+        <!-- Preset Card -->
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="secPreset"></h2>
+            <button id="btnResetPreset" class="mini-btn" type="button" data-i18n="resetPresetBtn"></button>
+          </div>
+          <p class="micro-note" data-i18n="presetDisclaimer"></p>
+          <div class="preset-list" id="presetList">
+            <button class="preset-card active" data-preset="tem_bottleneck" type="button">
+              <span class="preset-title" data-i18n="preset1Name"></span>
+              <span class="preset-desc" data-i18n="preset1Desc"></span>
+            </button>
+            <button class="preset-card" data-preset="local_trap" type="button">
+              <span class="preset-title" data-i18n="preset2Name"></span>
+              <span class="preset-desc" data-i18n="preset2Desc"></span>
+            </button>
+            <button class="preset-card" data-preset="additive_control" type="button">
+              <span class="preset-title" data-i18n="preset3Name"></span>
+              <span class="preset-desc" data-i18n="preset3Desc"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- SSWM Fixation Regime -->
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="secFixation"></h2>
+          </div>
+          <div class="segmented" id="fixationSegmented">
+            <button class="seg-btn active" data-fix="proportional" type="button" data-i18n="fixProportional"></button>
+            <button class="seg-btn" data-fix="equal" type="button" data-i18n="fixEqual"></button>
+          </div>
+          <div class="eq-pill" id="fixationEqDisplay"></div>
+        </section>
+
+        <!-- Genotype Inspector & Live MIC Editor -->
+        <section class="card inspector-card">
+          <div class="card-head">
+            <h2 data-i18n="secInspector"></h2>
+            <span class="custom-badge hidden" id="customEditedBadge" data-i18n="customEditedBadge"></span>
+          </div>
+          <p class="micro-note" data-i18n="inspectorHint"></p>
+
+          <!-- Interactive 5-bit Locus Toggles -->
+          <div class="bit-editor" id="bitEditor" aria-label="5-Locus Bit Selector">
+            <button class="bit-btn" data-locus="0" type="button"><span class="bit-lbl">L1</span><strong class="bit-val">0</strong></button>
+            <button class="bit-btn" data-locus="1" type="button"><span class="bit-lbl">L2</span><strong class="bit-val">0</strong></button>
+            <button class="bit-btn" data-locus="2" type="button"><span class="bit-lbl">L3</span><strong class="bit-val">0</strong></button>
+            <button class="bit-btn" data-locus="3" type="button"><span class="bit-lbl">L4</span><strong class="bit-val">0</strong></button>
+            <button class="bit-btn" data-locus="4" type="button"><span class="bit-lbl">L5</span><strong class="bit-val">0</strong></button>
+          </div>
+
+          <div class="inspector-meta">
+            <div class="meta-row">
+              <span data-i18n="lblGenotype"></span>
+              <code id="inspBits" class="mono-strong">00000</code>
+            </div>
+            <div class="meta-row">
+              <span data-i18n="lblHamming"></span>
+              <span id="inspHamming" class="mono-val">d = 0</span>
+            </div>
+            <div class="meta-row">
+              <span data-i18n="lblLoci"></span>
+              <span id="inspLoci" class="mono-val">WT</span>
+            </div>
+            <div class="meta-row">
+              <span data-i18n="lblVisitProb"></span>
+              <span id="inspVisit" class="mono-val">100.0%</span>
+            </div>
+            <div class="meta-row">
+              <span data-i18n="lblNodeStatus"></span>
+              <span id="inspStatus" class="status-pill">—</span>
+            </div>
+          </div>
+
+          <!-- Live log2(MIC) Slider + MIC Direct Input -->
+          <div class="editor-control-box">
+            <div class="slider-row">
+              <label for="sliderLog2Mic" data-i18n="lblLog2Mic"></label>
+              <output id="outLog2Mic" class="mono-strong">-2.00</output>
+            </div>
+            <input id="sliderLog2Mic" type="range" min="-4.5" max="11.5" step="0.05" value="-2.0">
+
+            <div class="mic-input-row">
+              <label for="inputMicVal" data-i18n="lblMicVal"></label>
+              <div class="mic-input-wrap">
+                <input id="inputMicVal" type="number" min="0.04" max="3000" step="0.05" value="0.25">
+                <span>µg/mL</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Direct Neighbors Table -->
+          <div class="neighbors-block">
+            <h3 data-i18n="lblNeighbors"></h3>
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>Lokus</th>
+                    <th>Genotip</th>
+                    <th data-i18n="lblDeltaF"></th>
+                    <th data-i18n="lblTransP"></th>
+                  </tr>
+                </thead>
+                <tbody id="inspNeighborsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ODE Cycling Controls (visible on Panel 3) -->
+      <div id="sidebarCycling" class="hidden">
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="secOdePresets"></h2>
+          </div>
+          <div class="preset-list">
+            <button class="preset-card active" data-ode-preset="optimal" type="button">
+              <span class="preset-title" data-i18n="odePresetOptimal"></span>
+              <span class="preset-desc">γ = 0.80 · τ = 18 h · log₁₀ μ = −7.7</span>
+            </button>
+            <button class="preset-card" data-ode-preset="no_cs" type="button">
+              <span class="preset-title" data-i18n="odePresetNoCS"></span>
+              <span class="preset-desc">γ = 0.00 · τ = 18 h · λ̄ &gt; 0</span>
+            </button>
+            <button class="preset-card" data-ode-preset="slow_switch" type="button">
+              <span class="preset-title" data-i18n="odePresetSlowSwitch"></span>
+              <span class="preset-desc">γ = 0.80 · τ = 42 h · R_AB</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="secOdeControls"></h2>
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeGamma" data-i18n="lblGamma"></label>
+              <output id="outOdeGamma" class="mono-strong">0.80</output>
+            </div>
+            <input id="odeGamma" type="range" min="0" max="2.0" step="0.05" value="0.80">
+            <p class="micro-note" data-i18n="lblGammaHelp"></p>
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeTau" data-i18n="lblTau"></label>
+              <output id="outOdeTau" class="mono-strong">18 h</output>
+            </div>
+            <input id="odeTau" type="range" min="6" max="72" step="2" value="18">
+            <p class="micro-note" data-i18n="lblTauHelp"></p>
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeR" data-i18n="lblGrowth"></label>
+              <output id="outOdeR" class="mono-strong">0.70</output>
+            </div>
+            <input id="odeR" type="range" min="0.35" max="1.10" step="0.02" value="0.70">
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeDelta" data-i18n="lblKill"></label>
+              <output id="outOdeDelta" class="mono-strong">0.95</output>
+            </div>
+            <input id="odeDelta" type="range" min="0.50" max="1.60" step="0.02" value="0.95">
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeCost" data-i18n="lblCost"></label>
+              <output id="outOdeCost" class="mono-strong">0.08</output>
+            </div>
+            <input id="odeCost" type="range" min="0.00" max="0.25" step="0.01" value="0.08">
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeLogMu" data-i18n="lblMutRate"></label>
+              <output id="outOdeLogMu" class="mono-strong">-7.7</output>
+            </div>
+            <input id="odeLogMu" type="range" min="-9.0" max="-5.5" step="0.1" value="-7.7">
+          </div>
+
+          <div class="ode-slider-group">
+            <div class="slider-row">
+              <label for="odeHorizon" data-i18n="lblHorizon"></label>
+              <output id="outOdeHorizon" class="mono-strong">192 h</output>
+            </div>
+            <input id="odeHorizon" type="range" min="96" max="336" step="24" value="192">
+          </div>
+
+          <div class="ode-note-box" data-i18n="odeEquationNote"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <section class="workspace">
+      <!-- Shared Landscape Telemetry KPI Strip (visible on Panels 1 & 2) -->
+      <div id="landscapeKpiStrip" class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiAccessible"></span>
+          <strong class="kpi-value" id="kpiAccessibleVal">18 / 120</strong>
+          <small class="kpi-sub" id="kpiAccessiblePct">15.0%</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiPeaks"></span>
+          <strong class="kpi-value" id="kpiPeaksVal">1</strong>
+          <small class="kpi-sub" id="kpiPeaksSub"></small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiSignEpi"></span>
+          <strong class="kpi-value" id="kpiSignEpiVal">28 / 80</strong>
+          <small class="kpi-sub" id="kpiSignEpiSub"></small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiGlobalAbs"></span>
+          <strong class="kpi-value" id="kpiGlobalAbsVal">100.0%</strong>
+          <small class="kpi-sub" data-i18n="kpiGlobalAbsSub"></small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiNeff"></span>
+          <strong class="kpi-value" id="kpiNeffVal">—</strong>
+          <small class="kpi-sub" id="kpiEntropySub"></small>
+        </div>
+      </div>
+
+      <!-- PANEL 1: 5-LOCUS HYPERCUBE FITNESS LANDSCAPE -->
+      <div id="panelHypercube" class="lab-panel">
+        <article class="card canvas-card">
+          <div class="panel-header-row">
+            <div>
+              <h2 data-i18n="panel1Heading"></h2>
+              <p class="panel-desc" data-i18n="panel1Desc"></p>
+            </div>
+            <div class="canvas-toggles">
+              <label class="check-pill">
+                <input type="checkbox" id="chkShowDownhill" checked>
+                <span data-i18n="toggleShowDownhill"></span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="chkShowLabels" checked>
+                <span data-i18n="toggleShowLabels"></span>
+              </label>
+            </div>
+          </div>
+
+          <div id="pinnedPathBanner" class="pinned-banner hidden">
+            <span data-i18n="pinnedPathLabel"></span>
+            <code id="pinnedPathText"></code>
+            <button id="btnClearPin" class="mini-btn" type="button" data-i18n="clearPinBtn"></button>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="canvasHypercube"></canvas>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-item"><i class="sw sw-uphill"></i><span data-i18n="legendUphill"></span></span>
+            <span class="legend-item"><i class="sw sw-downhill"></i><span data-i18n="legendDownhill"></span></span>
+            <span class="legend-item"><i class="sw sw-global"></i><span data-i18n="legendGlobal"></span></span>
+            <span class="legend-item"><i class="sw sw-trap"></i><span data-i18n="legendTrap"></span></span>
+            <span class="legend-item"><i class="sw sw-selected"></i><span data-i18n="legendSelected"></span></span>
+          </div>
+        </article>
+      </div>
+
+      <!-- PANEL 2: EPISTASIS ANALYSIS & SSWM MARKOV PROBABILITIES -->
+      <div id="panelEpistasis" class="lab-panel hidden">
+        <article class="card">
+          <div class="panel-header-row">
+            <div>
+              <h2 data-i18n="panel2Heading"></h2>
+              <p class="panel-desc" data-i18n="panel2Desc"></p>
+            </div>
+          </div>
+
+          <!-- 120-Path Audit Banner -->
+          <div class="audit-banner">
+            <div class="audit-stat">
+              <span data-i18n="pathAuditAccessible"></span>
+              <strong id="auditAccCount" class="mono-strong text-forest">18 / 120</strong>
+            </div>
+            <div class="audit-stat">
+              <span data-i18n="pathAuditBlocked"></span>
+              <strong id="auditBlockCount" class="mono-strong text-vermilion">102 / 120</strong>
+            </div>
+            <div class="audit-stat">
+              <span data-i18n="pathAuditBottleneck"></span>
+              <strong id="auditTopBottleneck" class="mono-strong">—</strong>
+            </div>
+          </div>
+
+          <div class="two-col-analytics">
+            <!-- Left Analytical Sub-card: 80-Square Epistasis Breakdown -->
+            <div class="sub-panel">
+              <h3 data-i18n="epiCardTitle"></h3>
+              <div class="stacked-bar" id="epiStackedBar" aria-label="80-square epistasis distribution"></div>
+              <div class="epi-counts-grid" id="epiCountsGrid"></div>
+
+              <div class="filter-pills" id="epiFilterPills">
+                <button class="filter-pill active" data-filter="all" type="button" data-i18n="epiFilterAll"></button>
+                <button class="filter-pill" data-filter="reciprocalSign" type="button" data-i18n="epiReciprocal"></button>
+                <button class="filter-pill" data-filter="simpleSign" type="button" data-i18n="epiSimpleSign"></button>
+                <button class="filter-pill" data-filter="magnitude" type="button" data-i18n="epiMagnitude"></button>
+                <button class="filter-pill" data-filter="additive" type="button" data-i18n="epiAdditive"></button>
+              </div>
+
+              <div class="table-scroll tall-table">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="epiColSquare"></th>
+                      <th data-i18n="epiColCorners"></th>
+                      <th data-i18n="epiColEps"></th>
+                      <th data-i18n="epiColClass"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="epiSquaresBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right Analytical Sub-card: SSWM Peak Absorption & Top Realized Trajectories -->
+            <div class="sub-panel">
+              <h3 data-i18n="sswmPeakTitle"></h3>
+              <div id="sswmPeaksList" class="peaks-bar-list"></div>
+
+              <h3 class="mt-space" data-i18n="sswmTrajTitle"></h3>
+              <p class="micro-note" data-i18n="sswmTrajHint"></p>
+
+              <div class="table-scroll tall-table">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="trajColRank"></th>
+                      <th data-i18n="trajColMutOrder"></th>
+                      <th data-i18n="trajColProb"></th>
+                      <th data-i18n="trajColTarget"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="sswmTrajBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- PANEL 3: COLLATERAL SENSITIVITY & 2-DRUG CYCLING ODE -->
+      <div id="panelCycling" class="lab-panel hidden">
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label" data-i18n="odeKpiCritGamma"></span>
+            <strong class="kpi-value" id="odeCritGammaVal">0.24</strong>
+            <small class="kpi-sub" id="odeGammaCompare">γ &gt; γ_krit</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label" data-i18n="odeKpiCycleExp"></span>
+            <strong class="kpi-value" id="odeLambdaVal">-0.27 h⁻¹</strong>
+            <small class="kpi-sub" data-i18n="odeLogPhaseSub">log-faz ortalama</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label" data-i18n="odeKpiMonoEnd"></span>
+            <strong class="kpi-value" id="odeMonoEndVal">—</strong>
+            <small class="kpi-sub">CFU/mL (T)</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label" data-i18n="odeKpiCycleEnd"></span>
+            <strong class="kpi-value" id="odeCycleEndVal">—</strong>
+            <small class="kpi-sub">CFU/mL (T)</small>
+          </div>
+          <div class="kpi-card kpi-verdict-card">
+            <span class="kpi-label" data-i18n="odeKpiVerdict"></span>
+            <strong class="kpi-value kpi-verdict-text" id="odeVerdictVal">—</strong>
+            <small class="kpi-sub" id="odeEradTimeSub"></small>
+          </div>
+        </div>
+
+        <article class="card canvas-card">
+          <div class="panel-header-row">
+            <div>
+              <h2 data-i18n="panel3Heading"></h2>
+              <p class="panel-desc" data-i18n="panel3Desc"></p>
+            </div>
+            <div class="segmented compact-seg" id="yScaleSegmented">
+              <button class="seg-btn active" data-scale="log" type="button" data-i18n="yScaleLog"></button>
+              <button class="seg-btn" data-scale="linear" type="button" data-i18n="yScaleLinear"></button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="canvasCycling"></canvas>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-item"><i class="sw sw-mono"></i><span data-i18n="c2SerMono"></span></span>
+            <span class="legend-item"><i class="sw sw-cyctot"></i><span data-i18n="c2SerCycleTot"></span></span>
+            <span class="legend-item"><i class="sw sw-s"></i><span data-i18n="c2SerS"></span></span>
+            <span class="legend-item"><i class="sw sw-ra"></i><span data-i18n="c2SerRA"></span></span>
+            <span class="legend-item"><i class="sw sw-rb"></i><span data-i18n="c2SerRB"></span></span>
+            <span class="legend-item"><i class="sw sw-rab"></i><span data-i18n="c2SerRAB"></span></span>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Verified Scientific References & Transparency Footer -->
+  <footer class="lab-footer">
+    <div class="lab-footer-inner">
+      <div class="ref-block">
+        <h3 data-i18n="refTitle"></h3>
+        <ol class="ref-list">
+          <li>
+            <span data-i18n="ref1"></span>
+            <a class="pmid-link" href="https://pubmed.ncbi.nlm.nih.gov/16601193/" target="_blank" rel="noopener noreferrer">PMID: 16601193</a>
+          </li>
+          <li>
+            <span data-i18n="ref2"></span>
+            <a class="pmid-link" href="https://pubmed.ncbi.nlm.nih.gov/24068739/" target="_blank" rel="noopener noreferrer">PMID: 24068739</a>
+          </li>
+        </ol>
+      </div>
+      <div class="disclaimer-block">
+        <p data-i18n="footerDisclaimer"></p>
+        <p class="copyright-line" data-i18n="copyrightText"></p>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
